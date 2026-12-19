@@ -29,7 +29,9 @@ export type Point = { x: number; y: number; s: number }
  * Where the frog stands on each on-screen pad, matching the mockup.
  * Index 0 is the pad under the frog; -1 and 4 are just off screen.
  */
-export const SLOTS: Record<number, Point> = {
+export type Slots = Record<number, Point>
+
+export const SLOTS: Slots = {
   [-1]: { x: -230, y: 650, s: 1.06 },
   0: { x: 195, y: 620, s: 1 },
   1: { x: 637, y: 600, s: 0.93 },
@@ -38,18 +40,32 @@ export const SLOTS: Record<number, Point> = {
   4: { x: 1720, y: 525, s: 0.8 },
 }
 
+/**
+ * Phone (portrait) layout: the river view is narrower, so three pads
+ * show at a time and sit closer together.
+ */
+export const SLOTS_TALL: Slots = {
+  [-1]: { x: 120, y: 665, s: 1 },
+  0: { x: 420, y: 640, s: 0.95 },
+  1: { x: 720, y: 605, s: 0.86 },
+  2: { x: 1000, y: 572, s: 0.78 },
+  3: { x: 1260, y: 548, s: 0.72 },
+  4: { x: 1480, y: 528, s: 0.68 },
+}
+
 /** Position for a fractional slot index, e.g. 1.5 is halfway between slots 1 and 2. */
-export function slotAt(r: number): Point {
+export function slotAt(r: number, slots: Slots = SLOTS): Point {
   const c = Math.max(-1, Math.min(4, r))
   const a = Math.min(3, Math.floor(c))
   const t = c - a
-  const p = SLOTS[a]
-  const q = SLOTS[a + 1]
+  const p = slots[a]
+  const q = slots[a + 1]
   return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, s: p.s + (q.s - p.s) * t }
 }
 
-/** The camera stops once the crown pad reaches the last slot. */
+/** The camera stops once the crown pad reaches the last visible slot. */
 export const MAX_CAMERA = TOTAL_LEAPS - 3
+export const MAX_CAMERA_TALL = TOTAL_LEAPS - 2
 
 export const TIMING = {
   jump: 640,

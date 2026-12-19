@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useState, type CSSProperties, 
 import {
   BET_STEPS,
   CHIPS,
+  MAX_CAMERA,
+  MAX_CAMERA_TALL,
   MULTIPLIERS,
   STAGE_H,
   STAGE_W,
@@ -32,15 +34,56 @@ export function loadSaved(): Partial<Saved> {
   }
 }
 
-function useStageScale() {
-  const [scale, setScale] = useState(1)
+const TALL_W = 900
+
+/** Wide screens get the mockup's landscape stage; tall phone screens get a stacked layout. */
+function useLayout() {
+  const measure = () => {
+    const w = window.innerWidth
+    const h = window.innerHeight
+    if (h > w * 1.05) {
+      const height = Math.max(1520, Math.round((TALL_W * h) / w))
+      return { tall: true, width: TALL_W, height, scale: Math.min(w / TALL_W, h / height) }
+    }
+    return { tall: false, width: STAGE_W, height: STAGE_H, scale: Math.min(w / STAGE_W, h / STAGE_H) }
+  }
+  const [layout, setLayout] = useState(measure)
   useLayoutEffect(() => {
-    const fit = () => setScale(Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H))
+    const fit = () => setLayout(measure())
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
   }, [])
-  return scale
+  return layout
+}
+
+/**
+ * A window onto one part of the stage, e.g. just the bet panel. Children keep
+ * their stage coordinates; the window crops and scales them, and its edges
+ * fade out so cropped jungle blends into the backdrop.
+ */
+function Slice(props: {
+  x: number
+  y: number
+  w: number
+  h: number
+  s?: number
+  /** oval fade instead of a rectangular one, for shapes with sky around them */
+  soft?: boolean
+  /** show only the children, not the art behind them */
+  bare?: boolean
+  children?: ReactNode
+}) {
+  const { x, y, w, h, s = 1, soft, bare, children } = props
+  return (
+    <div className="slice" style={{ width: w * s, height: h * s }}>
+      <div className={`slice-in${soft ? ' soft' : ''}`} style={{ width: w, height: h, transform: `scale(${s})` }}>
+        <div className="world" style={{ left: -x, top: -y, backgroundImage: bare ? undefined : `url(${bgUrl})` }}>
+          {children}
+        </div>
+      </div>
+    </div>
+  )
 }
 
 /** A button drawn with its own slice of the background art, so it can press and glow. */
@@ -85,8 +128,9 @@ function ArtButton(props: {
 }
 
 export default function App({ saved }: { saved: Saved }) {
-  const scale = useStageScale()
-  const game = useGame(saved)
+  const layout = useLayout()
+  const { tall } = layout
+  const game = useGame(saved, tall ? MAX_CAMERA_TALL : MAX_CAMERA)
   const { g, balance, history, turbo, setTurbo, speed } = game
   const [bet, setBet] = useState(saved.bet)
   const [sfx, setSfxOn] = useState(saved.sfx)
@@ -173,117 +217,201 @@ export default function App({ saved }: { saved: Saved }) {
   }, [modal, canLeap, canCash, doLeap, doCash])
 
   const result = g.result
+  // Centre of the visible river: the whole stage when wide, the cropped view when tall.
+  const midX = tall ? 710 : STAGE_W / 2
+
+  const scene = (
+    <>
+      <LivingWater src={bgUrl} />
+      <div className="water-shimmer" />
+      <div className="mist" style={{ left: 886, top: 482 }} />
+      <div className="mist" style={{ left: 1208, top: 480, animationDelay: '-1.7s' }} />
+      {SPARKLES.map(([x, y], i) => (
+        <i key={i} className="sparkle" style={{ left: x, top: y, animationDelay: `${-i * 0.37}s` }} />
+      ))}
+      <Scene g={g} speed={speed} tall={tall} />
+      {result && (
+        <div className={`banner ${result.outcome}`} key={result.id} role="status" style={{ left: midX }}>
+          {result.outcome === 'lost' ? (
+            <>
+              <div className="banner-title">SPLASH!</div>
+              <div className="banner-sub">The frog fell in. Lost KSh {formatMoney(result.bet)}</div>
+            </>
+          ) : (
+            <>
+              <div className="banner-title">{result.outcome === 'crown' ? 'CROWN WIN!' : 'CASHED OUT'}</div>
+              <div className="banner-amt">KSh {formatMoney(result.payout)}</div>
+              <div className="banner-sub">
+                {result.leaps} leaps at {formatMult(result.mult)}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {toast && (
+        <div className="toast" role="alert" style={{ left: midX }}>
+          {toast}
+        </div>
+      )}
+    </>
+  )
+
+  const balanceHud = (
+    <div className="hud hud-balance" aria-label="Balance">
+      <span className="ksh">KSh</span>
+      <span className="gold">{formatMoney(balance, true)}</span>
+    </div>
+  )
+
+  const progressHud = (
+    <div className="hud hud-progress" aria-label="Jump progress">
+      <div className="progress-num">
+        {g.pad} / {TOTAL_LEAPS}
+      </div>
+      <div className="dots">
+        {Array.from({ length: TOTAL_LEAPS }, (_, i) => (
+          <span key={i} className={i < g.pad ? 'on' : i === g.pad && inRound ? 'cur' : ''} />
+        ))}
+      </div>
+    </div>
+  )
+
+  const multHud = (
+    <div className="hud hud-mult" aria-label="Current multiplier">
+      <span className="gold big" key={currentMult}>
+        {formatMult(currentMult)}
+      </span>
+    </div>
+  )
+
+  const nextHud = (
+    <div className="hud hud-next" aria-label="Next leap pays">
+      <span className="lime">{nextMult ? formatMult(nextMult) : 'MAX'}</span>
+    </div>
+  )
+
+  const icons = (
+    <>
+      <ArtButton x={1096} y={13} w={86} h={86} r="50%" label={sfx ? 'Mute sounds' : 'Unmute sounds'} className={sfx ? '' : 'off'} onClick={() => setSfxOn(!sfx)} />
+      <ArtButton x={1204} y={13} w={86} h={86} r="50%" label={music ? 'Stop music' : 'Play music'} className={music ? '' : 'off'} onClick={toggleMusic} />
+      <ArtButton x={1314} y={13} w={86} h={86} r="50%" label="How to play" onClick={() => setModal('rules')} />
+      <ArtButton x={1422} y={13} w={86} h={86} r="50%" label="Full screen" onClick={toggleFullscreen} />
+    </>
+  )
+
+  const betPanel = (
+    <>
+      <div className="hud hud-bet" aria-label="Your bet">
+        KSh {formatMoney(stake)}
+      </div>
+      <ArtButton x={89} y={786} w={72} h={72} r="50%" label="Lower bet" disabled={!canBet} onClick={() => changeBet(-1)} />
+      <ArtButton x={532} y={786} w={72} h={72} r="50%" label="Raise bet" disabled={!canBet} onClick={() => changeBet(1)} />
+      {CHIPS.map((c, i) => (
+        <ArtButton
+          key={c}
+          x={[82, 219, 357, 497][i]}
+          y={862}
+          w={[119, 120, 120, 120][i]}
+          h={55}
+          r={8}
+          label={`Bet ${c}`}
+          className={`chip${bet === c ? ' sel' : ''}`}
+          disabled={!canBet}
+          onClick={() => {
+            play('click')
+            setBet(c)
+          }}
+        >
+          {c}
+        </ArtButton>
+      ))}
+    </>
+  )
+
+  const cashButton = (
+    <ArtButton x={681} y={786} w={396} h={136} r={22} label="Cash out" className={`cash${canCash ? ' ready' : ''}`} disabled={!canCash} onClick={doCash}>
+      <span className="cash-title">CASH OUT</span>
+      <span className="cash-amt">KSh {formatMoney(cashValue)}</span>
+    </ArtButton>
+  )
+
+  const leapButton = (
+    <ArtButton x={1137} y={782} w={325} h={145} r={24} label="Leap" className={`leap${canLeap ? ' ready' : ''}`} disabled={!canLeap} onClick={doLeap} />
+  )
+
+  const tabs = (
+    <>
+      <ArtButton x={188} y={948} w={384} h={62} r={18} label="History" className="tab" onClick={() => setModal('history')} />
+      <ArtButton x={590} y={948} w={370} h={62} r={18} label="Rules" className="tab" onClick={() => setModal('rules')} />
+      <ArtButton x={977} y={948} w={370} h={62} r={18} label="Settings" className="tab" onClick={() => setModal('settings')} />
+    </>
+  )
 
   return (
     <div className="viewport" style={{ backgroundImage: `url(${bgUrl})` }}>
       <div
-        className="stage"
+        className={`stage${tall ? ' tall' : ''}`}
         style={{
-          width: STAGE_W,
-          height: STAGE_H,
-          transform: `translate(-50%, -50%) scale(${scale})`,
-          backgroundImage: `url(${bgUrl})`,
+          width: layout.width,
+          height: layout.height,
+          transform: `translate(-50%, -50%) scale(${layout.scale})`,
+          backgroundImage: tall ? undefined : `url(${bgUrl})`,
         }}
       >
-        <LivingWater src={bgUrl} />
-        <div className="water-shimmer" />
-        <div className="mist" style={{ left: 886, top: 482 }} />
-        <div className="mist" style={{ left: 1208, top: 480, animationDelay: '-1.7s' }} />
-        {SPARKLES.map(([x, y], i) => (
-          <i key={i} className="sparkle" style={{ left: x, top: y, animationDelay: `${-i * 0.37}s` }} />
-        ))}
-        <Scene g={g} speed={speed} />
-
-        {/* ---- top HUD ---- */}
-        <div className="hud hud-balance" aria-label="Balance">
-          <span className="ksh">KSh</span>
-          <span className="gold">{formatMoney(balance, true)}</span>
-        </div>
-
-        <div className="hud hud-progress" aria-label="Jump progress">
-          <div className="progress-num">
-            {g.pad} / {TOTAL_LEAPS}
-          </div>
-          <div className="dots">
-            {Array.from({ length: TOTAL_LEAPS }, (_, i) => (
-              <span key={i} className={i < g.pad ? 'on' : i === g.pad && inRound ? 'cur' : ''} />
-            ))}
-          </div>
-        </div>
-
-        <div className="hud hud-mult" aria-label="Current multiplier">
-          <span className="gold big" key={currentMult}>
-            {formatMult(currentMult)}
-          </span>
-        </div>
-
-        <div className="hud hud-next" aria-label="Next leap pays">
-          <span className="lime">{nextMult ? formatMult(nextMult) : 'MAX'}</span>
-        </div>
-
-        <ArtButton x={1096} y={13} w={86} h={86} r="50%" label={sfx ? 'Mute sounds' : 'Unmute sounds'} className={sfx ? '' : 'off'} onClick={() => setSfxOn(!sfx)} />
-        <ArtButton x={1204} y={13} w={86} h={86} r="50%" label={music ? 'Stop music' : 'Play music'} className={music ? '' : 'off'} onClick={toggleMusic} />
-        <ArtButton x={1314} y={13} w={86} h={86} r="50%" label="How to play" onClick={() => setModal('rules')} />
-        <ArtButton x={1422} y={13} w={86} h={86} r="50%" label="Full screen" onClick={toggleFullscreen} />
-
-        {/* ---- bottom controls ---- */}
-        <div className="hud hud-bet" aria-label="Your bet">
-          KSh {formatMoney(stake)}
-        </div>
-        <ArtButton x={89} y={786} w={72} h={72} r="50%" label="Lower bet" disabled={!canBet} onClick={() => changeBet(-1)} />
-        <ArtButton x={532} y={786} w={72} h={72} r="50%" label="Raise bet" disabled={!canBet} onClick={() => changeBet(1)} />
-        {CHIPS.map((c, i) => (
-          <ArtButton
-            key={c}
-            x={[82, 219, 357, 497][i]}
-            y={862}
-            w={[119, 120, 120, 120][i]}
-            h={55}
-            r={8}
-            label={`Bet ${c}`}
-            className={`chip${bet === c ? ' sel' : ''}`}
-            disabled={!canBet}
-            onClick={() => {
-              play('click')
-              setBet(c)
-            }}
-          >
-            {c}
-          </ArtButton>
-        ))}
-
-        <ArtButton x={681} y={786} w={396} h={136} r={22} label="Cash out" className={`cash${canCash ? ' ready' : ''}`} disabled={!canCash} onClick={doCash}>
-          <span className="cash-title">CASH OUT</span>
-          <span className="cash-amt">KSh {formatMoney(cashValue)}</span>
-        </ArtButton>
-
-        <ArtButton x={1137} y={782} w={325} h={145} r={24} label="Leap" className={`leap${canLeap ? ' ready' : ''}`} disabled={!canLeap} onClick={doLeap} />
-
-        <ArtButton x={188} y={948} w={384} h={62} r={18} label="History" className="tab" onClick={() => setModal('history')} />
-        <ArtButton x={590} y={948} w={370} h={62} r={18} label="Rules" className="tab" onClick={() => setModal('rules')} />
-        <ArtButton x={977} y={948} w={370} h={62} r={18} label="Settings" className="tab" onClick={() => setModal('settings')} />
-
-        {/* ---- round result ---- */}
-        {result && (
-          <div className={`banner ${result.outcome}`} key={result.id} role="status">
-            {result.outcome === 'lost' ? (
-              <>
-                <div className="banner-title">SPLASH!</div>
-                <div className="banner-sub">The frog fell in. Lost KSh {formatMoney(result.bet)}</div>
-              </>
-            ) : (
-              <>
-                <div className="banner-title">{result.outcome === 'crown' ? 'CROWN WIN!' : 'CASHED OUT'}</div>
-                <div className="banner-amt">KSh {formatMoney(result.payout)}</div>
-                <div className="banner-sub">
-                  {result.leaps} leaps at {formatMult(result.mult)}
-                </div>
-              </>
-            )}
-          </div>
+        {tall ? (
+          <>
+            <div className="row">
+              <Slice x={105} y={0} w={400} h={168} s={0.78} soft />
+              <Slice x={535} y={0} w={470} h={118} s={0.95} soft>
+                {balanceHud}
+              </Slice>
+            </div>
+            <Slice x={1088} y={6} w={428} h={100} s={0.95} bare>
+              {icons}
+            </Slice>
+            <Slice x={552} y={118} w={440} h={142} s={1.1}>
+              {multHud}
+            </Slice>
+            <div className="row">
+              <Slice x={78} y={152} w={468} h={142} s={0.93}>
+                {progressHud}
+              </Slice>
+              <Slice x={1032} y={140} w={452} h={132} s={0.93}>
+                {nextHud}
+              </Slice>
+            </div>
+            <Slice x={260} y={290} w={900} h={480}>
+              {scene}
+            </Slice>
+            <Slice x={24} y={754} w={636} h={188} s={1.3}>
+              {betPanel}
+            </Slice>
+            <div className="row">
+              <Slice x={672} y={776} w={414} h={154} s={1.1}>
+                {cashButton}
+              </Slice>
+              <Slice x={1126} y={772} w={346} h={162} s={1.1}>
+                {leapButton}
+              </Slice>
+            </div>
+            <Slice x={180} y={940} w={1176} h={78} s={0.75}>
+              {tabs}
+            </Slice>
+          </>
+        ) : (
+          <>
+            {scene}
+            {balanceHud}
+            {progressHud}
+            {multHud}
+            {nextHud}
+            {icons}
+            {betPanel}
+            {cashButton}
+            {leapButton}
+            {tabs}
+          </>
         )}
-
-        {toast && <div className="toast" role="alert">{toast}</div>}
 
         {modal && (
           <Modal

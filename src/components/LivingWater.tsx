@@ -108,7 +108,7 @@ export function LivingWater({ src }: { src: string }) {
       const period = 46
       for (const [fx, fy, fw, fh] of FALLS) {
         for (const shift of [0, 0.5]) {
-          const ph = (t * 1.6 + shift) % 1
+          const ph = (t * 0.5 + shift) % 1
           const alpha = 1 - Math.abs(ph * 2 - 1)
           lctx.globalAlpha = alpha
           const off = ph * period
