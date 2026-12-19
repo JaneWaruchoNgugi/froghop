@@ -107,6 +107,7 @@ function Pad({ i, at, now, next, cleared, crownTaken }: PadProps) {
         zIndex: Math.round(at.y),
       }}
     >
+      <span className="pad-ring" style={{ animationDelay: `${-(i % 4) * 0.8}s` }} />
       <img src={crown ? crownPadUrl : padUrl} alt="" draggable={false} />
       {crown && !crownTaken && (
         <img
