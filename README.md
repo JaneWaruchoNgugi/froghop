@@ -1,6 +1,6 @@
-# Frog Leap: Leap to Win
+# Froghop: Leap to Win
 
-A jungle river game built with React and TypeScript. Bet, press **LEAP**, and the frog hops across 15 lily pads. Every pad raises the multiplier; cash out before the frog falls in, or reach the 15th pad and win the crown at 50x.
+A jungle river game built with React and TypeScript. Bet, press **HOP**, and the frog hops across 15 lily pads. Every pad raises the multiplier; cash out before the frog falls in, or reach the 15th pad and win the crown at 50x.
 
 The game plays with a demo balance of KSh 1,000. No real money is involved.
 

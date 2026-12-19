@@ -336,7 +336,7 @@ export default function App({ saved }: { saved: Saved }) {
   )
 
   const leapButton = (
-    <ArtButton x={1137} y={782} w={325} h={145} r={24} label="Leap" className={`leap${canLeap ? ' ready' : ''}`} disabled={!canLeap} onClick={doLeap} />
+    <ArtButton x={1137} y={782} w={325} h={145} r={24} label="Hop" className={`leap${canLeap ? ' ready' : ''}`} disabled={!canLeap} onClick={doLeap} />
   )
 
   const tabs = (
