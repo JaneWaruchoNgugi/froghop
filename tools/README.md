@@ -1,6 +1,6 @@
 # Art pipeline
 
-The game's art comes from the two source images in `art/source/`:
+The game's art comes from the source images in `art/source/`:
 
 - `mockup.webp`: the full game screen (its logo said FROG LEAP; `hop.py` repaints it as FROG HOP). It becomes the background, with the frog, the lily pads and every changing number removed so the game can draw its own.
 - `frog-sheet.webp`: the frog animation sheet. Each frame is cut out and packed into `frog.webp`.
