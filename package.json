@@ -1,0 +1,33 @@
+{
+  "name": "froghop",
+  "version": "1.0.0",
+  "description": "Leap to Win: a jungle river game built with React and TypeScript.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JaneWaruchoNgugi/froghop.git"
+  },
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/JaneWaruchoNgugi/froghop/issues"
+  },
+  "homepage": "https://github.com/JaneWaruchoNgugi/froghop#readme",
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "type": "module"
+}
