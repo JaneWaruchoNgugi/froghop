@@ -94,7 +94,6 @@ type PadProps = { i: number; at: Point; now: number; next: boolean; cleared: boo
 
 function Pad({ i, at, now, next, cleared, crownTaken }: PadProps) {
   const crown = i === TOTAL_LEAPS
-  const bob = Math.sin(now / 700 + i * 1.7) * 2.5
   const w = crown ? 285 : 340
   const ax = crown ? 142 : 170
   const ay = crown ? 52 : 50
@@ -102,7 +101,7 @@ function Pad({ i, at, now, next, cleared, crownTaken }: PadProps) {
     <div
       className={`pad${next ? ' next' : ''}${cleared ? ' cleared' : ''}`}
       style={{
-        transform: `translate(${at.x - ax * at.s}px, ${at.y + bob - ay * at.s}px) scale(${at.s})`,
+        transform: `translate(${at.x - ax * at.s}px, ${at.y - ay * at.s}px) scale(${at.s})`,
         width: w,
         zIndex: Math.round(at.y),
       }}
