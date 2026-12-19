@@ -15,6 +15,7 @@ import { useGame, type Saved } from './game/useGame'
 import { play, setMusic, setSfx, unlockAudio } from './game/audio'
 import { Scene } from './components/Scene'
 import { LivingWater } from './components/LivingWater'
+import { DayCycle } from './components/DayCycle'
 import { Modal, type ModalKind } from './components/Modals'
 import bgUrl from './assets/background.webp'
 
@@ -230,6 +231,7 @@ export default function App({ saved }: { saved: Saved }) {
         <i key={i} className="sparkle" style={{ left: x, top: y, animationDelay: `${-i * 0.37}s` }} />
       ))}
       <Scene g={g} speed={speed} tall={tall} />
+      <DayCycle />
       {result && (
         <div className={`banner ${result.outcome}`} key={result.id} role="status" style={{ left: midX }}>
           {result.outcome === 'lost' ? (
