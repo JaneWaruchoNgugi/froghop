@@ -1,6 +1,6 @@
 import numpy as np, cv2
 rng=np.random.default_rng(3)
-orig=cv2.imread('art/source/mockup.png').astype(np.float32)
+orig=cv2.imread('art/source/mockup.webp').astype(np.float32)
 base=cv2.imread('art/build/bg_clean.png').astype(np.float32)
 mask=cv2.imread('art/build/inpaint_mask.png',0)
 H,W=mask.shape

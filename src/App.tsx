@@ -13,7 +13,7 @@ import { useGame, type Saved } from './game/useGame'
 import { play, setMusic, setSfx, unlockAudio } from './game/audio'
 import { Scene } from './components/Scene'
 import { Modal, type ModalKind } from './components/Modals'
-import bgUrl from './assets/background.jpg'
+import bgUrl from './assets/background.webp'
 
 const STORE_KEY = 'frogleap.v1'
 

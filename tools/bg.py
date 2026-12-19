@@ -1,5 +1,5 @@
 import numpy as np, cv2
-im=cv2.imread('art/source/mockup.png')
+im=cv2.imread('art/source/mockup.webp')
 # --- scene inpaint (frog, arc, pads) at half-res then paste back
 mask=np.zeros(im.shape[:2],np.uint8)
 cv2.ellipse(mask,(458,402),(138,92),-15,0,360,255,-1)

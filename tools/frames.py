@@ -2,7 +2,7 @@ import json, numpy as np, cv2
 from PIL import Image
 from rembg import remove, new_session
 s=new_session('isnet-general-use')
-sheet=Image.open('art/source/frog-sheet.png').convert('RGB')
+sheet=Image.open('art/source/frog-sheet.webp').convert('RGB')
 anims={
  'idle':[(20,85,205,300),(195,85,360,300),(355,85,510,300),(510,85,665,300)],
  'jump':[(672,140,845,300),(835,95,1015,300),(995,80,1195,290),(1165,55,1375,280),(1315,125,1525,300)],

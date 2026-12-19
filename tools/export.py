@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image
 
 B, D = 'art/build/', 'src/assets/'
-Image.open(B + 'bg_final.png').convert('RGB').save(D + 'background.jpg', quality=88)
+Image.open(B + 'bg_final.png').convert('RGB').save(D + 'background.webp', quality=88)
 Image.open(B + 'frog_atlas.png').save(D + 'frog.webp', quality=90)
 shutil.copy(B + 'frog_atlas.json', D + 'frog.json')
 
@@ -19,4 +19,4 @@ Image.open(B + 'crown.png').save(D + 'crown.webp', quality=92)
 head = Image.open(B + 'frog_atlas.png').crop((30, 10, 200, 150)).resize((64, 53))
 icon = Image.new('RGBA', (64, 64))
 icon.paste(head, (0, 6))
-icon.save('public/favicon.png')
+icon.save('public/favicon.webp', lossless=True)
