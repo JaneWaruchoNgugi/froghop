@@ -3,15 +3,14 @@ import { STAGE_W } from '../game/config'
 
 /**
  * Brings the painted river to life. The background art stays where it is;
- * this canvas redraws only the water (a gentle wobble) and the two
- * waterfalls (a downward flow), masked by colour so rocks, flowers and
- * lily pads painted into the art stay still.
+ * this canvas redraws only the river water (a gentle wobble), masked by
+ * colour so rocks, flowers, leaves and the waterfalls stay still.
  */
 
 // Band of the stage the canvas covers.
 const TOP = 340
 const H = 440
-// Waterfall areas in stage pixels: x, y, w, h.
+// Waterfall areas in stage pixels (x, y, w, h): kept still.
 const FALLS = [
   [826, 355, 120, 135],
   [1140, 350, 135, 140],
@@ -38,7 +37,6 @@ function buildMasks(img: HTMLImageElement) {
   sctx.drawImage(img, 0, TOP, STAGE_W, H, 0, 0, STAGE_W, H)
   const px = sctx.getImageData(0, 0, STAGE_W, H)
   const water = sctx.createImageData(STAGE_W, H)
-  const falls = sctx.createImageData(STAGE_W, H)
   // Mark leaves (green), flowers (pink) and rock (grey) so the water next to them stays still.
   const solid = new Uint8Array(STAGE_W * H)
   for (let k = 0; k < STAGE_W * H; k++) {
@@ -63,10 +61,8 @@ function buildMasks(img: HTMLImageElement) {
       // Blue or foamy-white water, but not green leaves, pink flowers or grey rock.
       const blue = b - Math.max(r, g * 0.92)
       const foam = r > 185 && g > 200 && b > 215
-      if (inFall(x, y)) {
-        const a = foam || (b > 150 && blue > 10) ? 255 : 0
-        falls.data[i + 3] = a
-      } else if (y + TOP >= WATER_TOP && !near[y * STAGE_W + x]) {
+      if (inFall(x, y)) continue
+      if (y + TOP >= WATER_TOP && !near[y * STAGE_W + x]) {
         const a = foam ? 200 : Math.max(0, Math.min(255, (blue - 12) * 9))
         water.data[i + 3] = a
       }
@@ -87,7 +83,7 @@ function buildMasks(img: HTMLImageElement) {
     sx.drawImage(c, 0, 0)
     return s
   }
-  return { water: toCanvas(water), falls: toCanvas(falls) }
+  return { water: toCanvas(water) }
 }
 
 export function LivingWater({ src }: { src: string }) {
@@ -126,26 +122,6 @@ export function LivingWater({ src }: { src: string }) {
       ctx.drawImage(layer, 0, 0)
     }
 
-    const drawFalls = (t: number) => {
-      lctx.globalCompositeOperation = 'source-over'
-      lctx.clearRect(0, 0, STAGE_W, H)
-      // Two copies scroll down half a cycle apart and cross-fade, so the loop has no seam.
-      const period = 46
-      for (const [fx, fy, fw, fh] of FALLS) {
-        for (const shift of [0, 0.5]) {
-          const ph = (t * 0.5 + shift) % 1
-          const alpha = 1 - Math.abs(ph * 2 - 1)
-          lctx.globalAlpha = alpha
-          const off = ph * period
-          lctx.drawImage(img, fx, fy - off, fw, fh, fx, fy - TOP, fw, fh)
-        }
-      }
-      lctx.globalAlpha = 1
-      lctx.globalCompositeOperation = 'destination-in'
-      lctx.drawImage(masks!.falls, 0, 0)
-      ctx.drawImage(layer, 0, 0)
-    }
-
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame)
       if (now - last < 33) return // about 30 fps is plenty for water
@@ -153,14 +129,12 @@ export function LivingWater({ src }: { src: string }) {
       const t = now / 1000
       ctx.clearRect(0, 0, STAGE_W, H)
       drawWater(t)
-      drawFalls(t)
     }
 
     img.onload = () => {
       masks = buildMasks(img)
       if (still) {
         drawWater(0)
-        drawFalls(0)
       } else raf = requestAnimationFrame(frame)
     }
     img.src = src

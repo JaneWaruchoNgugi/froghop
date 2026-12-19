@@ -225,8 +225,6 @@ export default function App({ saved }: { saved: Saved }) {
     <>
       <LivingWater src={bgUrl} />
       <div className="water-shimmer" />
-      <div className="mist" style={{ left: 886, top: 482 }} />
-      <div className="mist" style={{ left: 1208, top: 480, animationDelay: '-1.7s' }} />
       {SPARKLES.map(([x, y], i) => (
         <i key={i} className="sparkle" style={{ left: x, top: y, animationDelay: `${-i * 0.37}s` }} />
       ))}
