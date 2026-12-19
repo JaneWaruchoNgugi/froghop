@@ -68,7 +68,7 @@ function Rules() {
   return (
     <>
       <p>
-        Pick your bet and press <b>LEAP</b>. The frog jumps to the next lily pad, and each pad it
+        Pick your bet and press <b>HOP</b>. The frog jumps to the next lily pad, and each pad it
         lands on raises your multiplier. Press <b>CASH OUT</b> at any time to collect your bet
         times the current multiplier. If the frog misses a pad and falls in the river, the bet is
         lost. Reach the 15th pad to claim the crown at {formatMult(MULTIPLIERS[MULTIPLIERS.length - 1])}.
@@ -97,7 +97,7 @@ function Rules() {
 }
 
 function History({ items, onClear }: { items: RoundResult[]; onClear: () => void }) {
-  if (!items.length) return <p className="muted">No rounds yet. Press LEAP to play your first round.</p>
+  if (!items.length) return <p className="muted">No rounds yet. Press HOP to play your first round.</p>
   const net = items.reduce((s, r) => s + r.payout - r.bet, 0)
   return (
     <>
