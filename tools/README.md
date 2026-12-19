@@ -1,0 +1,19 @@
+# Art pipeline
+
+The game's art comes from the two source images in `art/source/`:
+
+- `mockup.png`: the full game screen. It becomes the background, with the frog, the lily pads and every changing number removed so the game can draw its own.
+- `frog-sheet.png`: the frog animation sheet. Each frame is cut out and packed into `frog.webp`.
+
+To rebuild the assets (Python 3 with `rembg`, `onnxruntime`, `opencv-python-headless`, `pillow`, `numpy`), run from the repository root:
+
+```sh
+mkdir -p art/build
+python tools/frames.py   # frog frames -> art/build/frog_atlas.png + .json
+python tools/pads.py     # lily pads and crown cut from the mockup
+python tools/bg.py       # remove dynamic text, rough inpaint of frog and pads
+python tools/bg3.py      # refill the river with water texture -> art/build/bg_final.png
+python tools/export.py   # write src/assets/* and public/favicon.png
+```
+
+The first `rembg` run downloads its segmentation model (about 170 MB).
