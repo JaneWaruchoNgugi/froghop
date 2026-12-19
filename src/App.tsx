@@ -12,10 +12,17 @@ import {
 import { useGame, type Saved } from './game/useGame'
 import { play, setMusic, setSfx, unlockAudio } from './game/audio'
 import { Scene } from './components/Scene'
+import { LivingWater } from './components/LivingWater'
 import { Modal, type ModalKind } from './components/Modals'
 import bgUrl from './assets/background.webp'
 
 const STORE_KEY = 'frogleap.v1'
+
+// Glints of light on open water, in stage pixels.
+const SPARKLES = [
+  [420, 545], [560, 520], [760, 545], [890, 600], [1210, 520], [1470, 640],
+  [330, 690], [700, 690], [1000, 670], [1180, 650], [120, 560], [1320, 610],
+]
 
 export function loadSaved(): Partial<Saved> {
   try {
@@ -178,7 +185,13 @@ export default function App({ saved }: { saved: Saved }) {
           backgroundImage: `url(${bgUrl})`,
         }}
       >
+        <LivingWater src={bgUrl} />
         <div className="water-shimmer" />
+        <div className="mist" style={{ left: 886, top: 482 }} />
+        <div className="mist" style={{ left: 1208, top: 480, animationDelay: '-1.7s' }} />
+        {SPARKLES.map(([x, y], i) => (
+          <i key={i} className="sparkle" style={{ left: x, top: y, animationDelay: `${-i * 0.37}s` }} />
+        ))}
         <Scene g={g} speed={speed} />
 
         {/* ---- top HUD ---- */}
