@@ -14,6 +14,7 @@ python tools/pads.py     # lily pads and crown cut from the mockup
 python tools/bg.py       # remove dynamic text, rough inpaint of frog and pads
 python tools/bg3.py      # refill the river with water texture -> art/build/bg_final.png
 python tools/export.py   # write src/assets/* and public/favicon.webp
+python tools/scenes.py   # autumn, frost and twilight recolours of the foliage
 ```
 
 The first `rembg` run downloads its segmentation model (about 170 MB).
