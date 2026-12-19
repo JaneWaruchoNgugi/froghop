@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  MAX_CAMERA,
   MULTIPLIERS,
   START_BALANCE,
   TIMING,
@@ -72,7 +71,7 @@ const initial = (): GameState => ({
   result: null,
 })
 
-export function useGame(saved: Saved) {
+export function useGame(saved: Saved, maxCamera: number) {
   const [g, setG] = useState<GameState>(initial)
   const [balance, setBalance] = useState(saved.balance)
   const [history, setHistory] = useState<RoundResult[]>(saved.history)
@@ -107,6 +106,8 @@ export function useGame(saved: Saved) {
   // Advance timed phases.
   const gRef = useRef(g)
   gRef.current = g
+  const maxCam = useRef(maxCamera)
+  maxCam.current = maxCamera
   useEffect(() => {
     const s = g
     let ms = 0
@@ -128,7 +129,7 @@ export function useGame(saved: Saved) {
             go({ phase: 'crown', result })
             return
           }
-          const camTo = Math.min(s.pad, MAX_CAMERA)
+          const camTo = Math.min(s.pad, maxCam.current)
           if (camTo !== s.camTo) go({ phase: 'slide', camFrom: s.camTo, camTo })
           else go({ phase: 'idle' })
         }

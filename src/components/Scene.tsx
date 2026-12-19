@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { MULTIPLIERS, TIMING, TOTAL_LEAPS, formatMult, slotAt, type Point } from '../game/config'
+import { MULTIPLIERS, SLOTS, SLOTS_TALL, TIMING, TOTAL_LEAPS, formatMult, slotAt as slotIn, type Point } from '../game/config'
 import type { GameState } from '../game/useGame'
 import atlasUrl from '../assets/frog.webp'
 import atlas from '../assets/frog.json'
@@ -32,7 +32,7 @@ function useNow() {
 
 type FrogPose = { x: number; y: number; s: number; anim: Anim; frame: number; opacity: number; sunk?: number }
 
-function frogPose(g: GameState, now: number, cam: number, speed: number): FrogPose {
+function frogPose(g: GameState, now: number, cam: number, speed: number, slotAt: (r: number) => Point): FrogPose {
   const el = now - g.phaseStart
   const here = slotAt(g.pad - cam)
   const loop = (anim: Anim, fps: number) => Math.floor((el / 1000) * fps) % atlas.anims[anim].frames
@@ -123,7 +123,9 @@ function Pad({ i, at, now, next, cleared, crownTaken }: PadProps) {
   )
 }
 
-export function Scene({ g, speed }: { g: GameState; speed: number }) {
+export function Scene({ g, speed, tall }: { g: GameState; speed: number; tall: boolean }) {
+  const slots = tall ? SLOTS_TALL : SLOTS
+  const slotAt = (r: number) => slotIn(r, slots)
   const now = useNow()
   const el = now - g.phaseStart
   const cam =
@@ -134,7 +136,7 @@ export function Scene({ g, speed }: { g: GameState; speed: number }) {
   const pads: number[] = []
   for (let i = 0; i <= TOTAL_LEAPS; i++) if (i - cam > -1.3 && i - cam < 4.3) pads.push(i)
 
-  const frog = frogPose(g, now, cam, speed)
+  const frog = frogPose(g, now, cam, speed, slotAt)
   const fs = frog.s * FROG_SCALE
   const anim = atlas.anims[frog.anim]
 
