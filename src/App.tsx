@@ -15,7 +15,7 @@ import { useGame, type Saved } from './game/useGame'
 import { play, setMusic, setSfx, unlockAudio } from './game/audio'
 import { Scene } from './components/Scene'
 import { LivingWater } from './components/LivingWater'
-import { DayCycle } from './components/DayCycle'
+import { Scenery } from './components/Scenery'
 import { Modal, type ModalKind } from './components/Modals'
 import bgUrl from './assets/background.webp'
 
@@ -224,12 +224,12 @@ export default function App({ saved }: { saved: Saved }) {
   const scene = (
     <>
       <LivingWater src={bgUrl} />
+      <Scenery mult={currentMult} midX={midX} />
       <div className="water-shimmer" />
       {SPARKLES.map(([x, y], i) => (
         <i key={i} className="sparkle" style={{ left: x, top: y, animationDelay: `${-i * 0.37}s` }} />
       ))}
       <Scene g={g} speed={speed} tall={tall} />
-      <DayCycle />
       {result && (
         <div className={`banner ${result.outcome}`} key={result.id} role="status" style={{ left: midX }}>
           {result.outcome === 'lost' ? (
