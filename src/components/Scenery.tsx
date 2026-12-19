@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import autumnUrl from '../assets/scene-autumn.webp'
 import frostUrl from '../assets/scene-frost.webp'
 import crystalUrl from '../assets/scene-crystal.webp'
+import phoneAutumnUrl from '../assets/phone-scene-autumn.webp'
+import phoneFrostUrl from '../assets/phone-scene-frost.webp'
+import phoneCrystalUrl from '../assets/phone-scene-crystal.webp'
 
 /**
  * The river changes scenery as the multiplier climbs: the jungle first, then
@@ -12,11 +15,11 @@ import crystalUrl from '../assets/scene-crystal.webp'
 
 type SceneId = 'jungle' | 'autumn' | 'frost' | 'crystal'
 
-export const SCENES: { id: SceneId; from: number; name: string; art?: string }[] = [
+export const SCENES: { id: SceneId; from: number; name: string; art?: string; phoneArt?: string }[] = [
   { id: 'jungle', from: 1, name: 'Jungle River' },
-  { id: 'autumn', from: 3, name: 'Autumn Falls', art: autumnUrl },
-  { id: 'frost', from: 6, name: 'Frost Lagoon', art: frostUrl },
-  { id: 'crystal', from: 15, name: 'Crystal Twilight', art: crystalUrl },
+  { id: 'autumn', from: 3, name: 'Autumn Falls', art: autumnUrl, phoneArt: phoneAutumnUrl },
+  { id: 'frost', from: 6, name: 'Frost Lagoon', art: frostUrl, phoneArt: phoneFrostUrl },
+  { id: 'crystal', from: 15, name: 'Crystal Twilight', art: crystalUrl, phoneArt: phoneCrystalUrl },
 ]
 
 export function sceneFor(mult: number) {
@@ -50,7 +53,7 @@ function Particles({ id }: { id: SceneId }) {
   )
 }
 
-export function Scenery({ mult, midX }: { mult: number; midX: number }) {
+export function Scenery({ mult, midX, tall }: { mult: number; midX: number; tall: boolean }) {
   const index = sceneFor(mult)
   const [label, setLabel] = useState<{ key: number; name: string } | null>(null)
   const last = useRef(index)
@@ -72,7 +75,7 @@ export function Scenery({ mult, midX }: { mult: number; midX: number }) {
           <div
             key={s.id}
             className={`scenery-layer${k + 1 <= index ? ' on' : ''}`}
-            style={{ backgroundImage: `url(${s.art})` }}
+            style={{ backgroundImage: `url(${tall ? s.phoneArt : s.art})` }}
           />
         ))}
       </div>

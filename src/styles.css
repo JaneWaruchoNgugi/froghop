@@ -276,10 +276,7 @@ body,
 /* No z-index here, so the layers sit over the river but under the pads and frog. */
 .scenery {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 1536px;
-  height: 1024px;
+  inset: 0;
   pointer-events: none;
 }
 .scenery-layer {
@@ -924,47 +921,86 @@ body,
   }
 }
 
-/* ---------- phone (portrait) layout ---------- */
-.stage.tall {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-evenly;
-  overflow: hidden;
-  background: radial-gradient(ellipse at 50% 40%, rgba(20, 70, 35, 0.55), rgba(4, 20, 9, 0.75));
-  box-shadow: none;
+/* ---------- phone (portrait) layout: Charles's phone mockup ---------- */
+.phone .art {
+  background-size: 941px 1671px;
 }
-.stage.tall .row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 880px;
+.phone .hud-balance {
+  left: 562px;
+  top: 66px;
+  width: 296px;
+  height: 48px;
+  font-size: 40px;
 }
-.slice {
-  position: relative;
-  flex: none;
+.phone .hud-progress {
+  left: 250px;
+  top: 300px;
+  width: 450px;
+  height: 84px;
+  gap: 8px;
 }
-.slice-in {
-  position: relative;
-  overflow: hidden;
-  transform-origin: 0 0;
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent),
-    linear-gradient(transparent, #000 6%, #000 94%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent),
-    linear-gradient(transparent, #000 6%, #000 94%, transparent);
-  mask-composite: intersect;
+.phone .progress-num {
+  font-size: 54px;
 }
-.slice-in.soft {
-  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent);
-  mask-image: radial-gradient(closest-side, #000 72%, transparent);
+.phone .dots span {
+  width: 23px;
+  height: 23px;
 }
-.world {
-  position: absolute;
-  width: 1536px;
-  height: 1024px;
-  background-size: 100% 100%;
+.phone .hud-mult {
+  left: 60px;
+  top: 460px;
+  width: 385px;
+  height: 76px;
+  font-size: 78px;
+}
+.phone .hud-next {
+  left: 515px;
+  top: 460px;
+  width: 380px;
+  height: 76px;
+  font-size: 74px;
+}
+.phone .hud-bet {
+  left: 282px;
+  top: 1181px;
+  width: 378px;
+  height: 58px;
+  font-size: 54px;
+}
+.phone .chip {
+  font-size: 46px;
+}
+.phone .cash {
+  padding-left: 168px;
+}
+.phone .cash-title {
+  font-size: 54px;
+}
+.phone .cash-amt {
+  font-size: 52px;
+  margin-left: 26px;
+}
+.phone .water-shimmer {
+  top: 830px;
+  height: 280px;
+}
+.phone .particles {
+  top: 560px;
+  width: 941px;
+  height: 560px;
+}
+.phone .banner,
+.phone .banner.crown {
+  top: 610px;
+  min-width: 600px;
+}
+.phone .scene-name {
+  top: 590px;
+}
+.phone .toast {
+  top: 1040px;
+}
+/* The phone mockup paints bigger plaques on its pads. */
+.phone .plaque {
+  font-size: 50px;
 }

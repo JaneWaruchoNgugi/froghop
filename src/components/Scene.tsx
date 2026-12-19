@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { MULTIPLIERS, SLOTS, SLOTS_TALL, TIMING, TOTAL_LEAPS, formatMult, slotAt as slotIn, type Point } from '../game/config'
+import { MULTIPLIERS, PHONE_H, PHONE_W, SLOTS, SLOTS_PHONE, STAGE_H, STAGE_W, TIMING, TOTAL_LEAPS, formatMult, slotAt as slotIn, type Point } from '../game/config'
 import type { GameState } from '../game/useGame'
 import atlasUrl from '../assets/frog.webp'
 import atlas from '../assets/frog.json'
@@ -123,7 +123,9 @@ function Pad({ i, at, now, next, cleared, crownTaken }: PadProps) {
 }
 
 export function Scene({ g, speed, tall }: { g: GameState; speed: number; tall: boolean }) {
-  const slots = tall ? SLOTS_TALL : SLOTS
+  const slots = tall ? SLOTS_PHONE : SLOTS
+  // The phone mockup paints a bigger frog relative to its pads.
+  const frogScale = tall ? FROG_SCALE * 1.05 : FROG_SCALE
   const slotAt = (r: number) => slotIn(r, slots)
   const now = useNow()
   const el = now - g.phaseStart
@@ -136,7 +138,7 @@ export function Scene({ g, speed, tall }: { g: GameState; speed: number; tall: b
   for (let i = 0; i <= TOTAL_LEAPS; i++) if (i - cam > -1.3 && i - cam < 4.3) pads.push(i)
 
   const frog = frogPose(g, now, cam, speed, slotAt)
-  const fs = frog.s * FROG_SCALE
+  const fs = frog.s * frogScale
   const anim = atlas.anims[frog.anim]
 
   const from = slotAt(g.pad - cam)
@@ -159,7 +161,7 @@ export function Scene({ g, speed, tall }: { g: GameState; speed: number; tall: b
       ))}
 
       {showTrail && (
-        <svg className="trail" viewBox="0 0 1536 1024" style={{ zIndex: 2000 }}>
+        <svg className="trail" viewBox={tall ? `0 0 ${PHONE_W} ${PHONE_H}` : `0 0 ${STAGE_W} ${STAGE_H}`} style={{ zIndex: 2000 }}>
           <defs>
             <linearGradient id="trailGrad" x1="0" x2="1">
               <stop offset="0" stopColor="#c8ff9a" stopOpacity="0" />

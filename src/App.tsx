@@ -3,8 +3,9 @@ import {
   BET_STEPS,
   CHIPS,
   MAX_CAMERA,
-  MAX_CAMERA_TALL,
   MULTIPLIERS,
+  PHONE_H,
+  PHONE_W,
   STAGE_H,
   STAGE_W,
   TOTAL_LEAPS,
@@ -14,10 +15,11 @@ import {
 import { useGame, type Saved } from './game/useGame'
 import { play, setMusic, setSfx, unlockAudio } from './game/audio'
 import { Scene } from './components/Scene'
-import { LivingWater } from './components/LivingWater'
+import { LivingWater, PHONE_WATER, WIDE_WATER } from './components/LivingWater'
 import { Scenery } from './components/Scenery'
 import { Modal, type ModalKind } from './components/Modals'
 import bgUrl from './assets/background.webp'
+import phoneBgUrl from './assets/phone-bg.webp'
 
 const STORE_KEY = 'frogleap.v1'
 
@@ -26,6 +28,37 @@ const SPARKLES = [
   [420, 545], [560, 520], [760, 545], [890, 600], [1210, 520], [1470, 640],
   [330, 690], [700, 690], [1000, 670], [1180, 650], [120, 560], [1320, 610],
 ]
+const PHONE_SPARKLES = [
+  [330, 880], [560, 872], [250, 1012], [520, 1062], [800, 990], [130, 1060], [620, 1010], [880, 935],
+]
+
+/**
+ * Where each button sits in each piece of art (x, y, w, h). The phone art is
+ * Charles's portrait mockup; the wide art is the landscape mockup.
+ */
+type Box = [number, number, number, number]
+const WIDE = {
+  icons: [[1096, 13, 86, 86], [1204, 13, 86, 86], [1314, 13, 86, 86], [1422, 13, 86, 86]] as Box[],
+  minus: [89, 786, 72, 72] as Box,
+  plus: [532, 786, 72, 72] as Box,
+  chips: [[82, 862, 119, 55], [219, 862, 120, 55], [357, 862, 120, 55], [497, 862, 120, 55]] as Box[],
+  chipR: 8,
+  cash: [681, 786, 396, 136] as Box,
+  hop: [1137, 782, 325, 145] as Box,
+  tabs: [[188, 948, 384, 62], [590, 948, 370, 62], [977, 948, 370, 62]] as Box[],
+  tabR: 18,
+}
+const PHONE: typeof WIDE = {
+  icons: [[445, 154, 93, 93], [566, 154, 93, 93], [687, 154, 93, 93], [808, 154, 93, 93]],
+  minus: [102, 1147, 97, 97],
+  plus: [742, 1147, 97, 97],
+  chips: [[85, 1255, 171, 71], [285, 1255, 173, 71], [485, 1255, 174, 71], [688, 1255, 173, 71]],
+  chipR: 12,
+  cash: [38, 1368, 462, 168],
+  hop: [538, 1368, 376, 168],
+  tabs: [[28, 1566, 288, 82], [324, 1566, 298, 82], [630, 1566, 284, 82]],
+  tabR: 16,
+}
 
 export function loadSaved(): Partial<Saved> {
   try {
@@ -35,17 +68,12 @@ export function loadSaved(): Partial<Saved> {
   }
 }
 
-const TALL_W = 900
-
-/** Wide screens get the mockup's landscape stage; tall phone screens get a stacked layout. */
+/** Wide screens get the landscape mockup's stage; tall phone screens get the portrait one. */
 function useLayout() {
   const measure = () => {
     const w = window.innerWidth
     const h = window.innerHeight
-    if (h > w * 1.05) {
-      const height = Math.max(1520, Math.round((TALL_W * h) / w))
-      return { tall: true, width: TALL_W, height, scale: Math.min(w / TALL_W, h / height) }
-    }
+    if (h > w * 1.05) return { tall: true, width: PHONE_W, height: PHONE_H, scale: Math.min(w / PHONE_W, h / PHONE_H) }
     return { tall: false, width: STAGE_W, height: STAGE_H, scale: Math.min(w / STAGE_W, h / STAGE_H) }
   }
   const [layout, setLayout] = useState(measure)
@@ -58,41 +86,10 @@ function useLayout() {
   return layout
 }
 
-/**
- * A window onto one part of the stage, e.g. just the bet panel. Children keep
- * their stage coordinates; the window crops and scales them, and its edges
- * fade out so cropped jungle blends into the backdrop.
- */
-function Slice(props: {
-  x: number
-  y: number
-  w: number
-  h: number
-  s?: number
-  /** oval fade instead of a rectangular one, for shapes with sky around them */
-  soft?: boolean
-  /** show only the children, not the art behind them */
-  bare?: boolean
-  children?: ReactNode
-}) {
-  const { x, y, w, h, s = 1, soft, bare, children } = props
-  return (
-    <div className="slice" style={{ width: w * s, height: h * s }}>
-      <div className={`slice-in${soft ? ' soft' : ''}`} style={{ width: w, height: h, transform: `scale(${s})` }}>
-        <div className="world" style={{ left: -x, top: -y, backgroundImage: bare ? undefined : `url(${bgUrl})` }}>
-          {children}
-        </div>
-      </div>
-    </div>
-  )
-}
-
 /** A button drawn with its own slice of the background art, so it can press and glow. */
 function ArtButton(props: {
-  x: number
-  y: number
-  w: number
-  h: number
+  box: Box
+  art: string
   r: number | string
   label: string
   className?: string
@@ -100,14 +97,15 @@ function ArtButton(props: {
   onClick: () => void
   children?: ReactNode
 }) {
-  const { x, y, w, h, r, label, className = '', disabled, onClick, children } = props
+  const { box, art, r, label, className = '', disabled, onClick, children } = props
+  const [x, y, w, h] = box
   const style: CSSProperties = {
     left: x,
     top: y,
     width: w,
     height: h,
     borderRadius: r,
-    backgroundImage: `url(${bgUrl})`,
+    backgroundImage: `url(${art})`,
     backgroundPosition: `-${x}px -${y}px`,
   }
   return (
@@ -131,7 +129,9 @@ function ArtButton(props: {
 export default function App({ saved }: { saved: Saved }) {
   const layout = useLayout()
   const { tall } = layout
-  const game = useGame(saved, tall ? MAX_CAMERA_TALL : MAX_CAMERA)
+  const game = useGame(saved, MAX_CAMERA)
+  const art = tall ? phoneBgUrl : bgUrl
+  const L = tall ? PHONE : WIDE
   const { g, balance, history, turbo, setTurbo, speed } = game
   const [bet, setBet] = useState(saved.bet)
   const [sfx, setSfxOn] = useState(saved.sfx)
@@ -219,14 +219,14 @@ export default function App({ saved }: { saved: Saved }) {
 
   const result = g.result
   // Centre of the visible river: the whole stage when wide, the cropped view when tall.
-  const midX = tall ? 710 : STAGE_W / 2
+  const midX = (tall ? PHONE_W : STAGE_W) / 2
 
   const scene = (
     <>
-      <LivingWater src={bgUrl} />
-      <Scenery mult={currentMult} midX={midX} />
+      <LivingWater src={art} area={tall ? PHONE_WATER : WIDE_WATER} />
+      <Scenery mult={currentMult} midX={midX} tall={tall} />
       <div className="water-shimmer" />
-      {SPARKLES.map(([x, y], i) => (
+      {(tall ? PHONE_SPARKLES : SPARKLES).map(([x, y], i) => (
         <i key={i} className="sparkle" style={{ left: x, top: y, animationDelay: `${-i * 0.37}s` }} />
       ))}
       <Scene g={g} speed={speed} tall={tall} />
@@ -292,10 +292,10 @@ export default function App({ saved }: { saved: Saved }) {
 
   const icons = (
     <>
-      <ArtButton x={1096} y={13} w={86} h={86} r="50%" label={sfx ? 'Mute sounds' : 'Unmute sounds'} className={sfx ? '' : 'off'} onClick={() => setSfxOn(!sfx)} />
-      <ArtButton x={1204} y={13} w={86} h={86} r="50%" label={music ? 'Stop music' : 'Play music'} className={music ? '' : 'off'} onClick={toggleMusic} />
-      <ArtButton x={1314} y={13} w={86} h={86} r="50%" label="How to play" onClick={() => setModal('rules')} />
-      <ArtButton x={1422} y={13} w={86} h={86} r="50%" label="Full screen" onClick={toggleFullscreen} />
+      <ArtButton box={L.icons[0]} art={art} r="50%" label={sfx ? 'Mute sounds' : 'Unmute sounds'} className={sfx ? '' : 'off'} onClick={() => setSfxOn(!sfx)} />
+      <ArtButton box={L.icons[1]} art={art} r="50%" label={music ? 'Stop music' : 'Play music'} className={music ? '' : 'off'} onClick={toggleMusic} />
+      <ArtButton box={L.icons[2]} art={art} r="50%" label="How to play" onClick={() => setModal('rules')} />
+      <ArtButton box={L.icons[3]} art={art} r="50%" label="Full screen" onClick={toggleFullscreen} />
     </>
   )
 
@@ -304,16 +304,14 @@ export default function App({ saved }: { saved: Saved }) {
       <div className="hud hud-bet" aria-label="Your bet">
         KSh {formatMoney(stake)}
       </div>
-      <ArtButton x={89} y={786} w={72} h={72} r="50%" label="Lower bet" disabled={!canBet} onClick={() => changeBet(-1)} />
-      <ArtButton x={532} y={786} w={72} h={72} r="50%" label="Raise bet" disabled={!canBet} onClick={() => changeBet(1)} />
+      <ArtButton box={L.minus} art={art} r="50%" label="Lower bet" disabled={!canBet} onClick={() => changeBet(-1)} />
+      <ArtButton box={L.plus} art={art} r="50%" label="Raise bet" disabled={!canBet} onClick={() => changeBet(1)} />
       {CHIPS.map((c, i) => (
         <ArtButton
           key={c}
-          x={[82, 219, 357, 497][i]}
-          y={862}
-          w={[119, 120, 120, 120][i]}
-          h={55}
-          r={8}
+          box={L.chips[i]}
+          art={art}
+          r={L.chipR}
           label={`Bet ${c}`}
           className={`chip${bet === c ? ' sel' : ''}`}
           disabled={!canBet}
@@ -329,89 +327,45 @@ export default function App({ saved }: { saved: Saved }) {
   )
 
   const cashButton = (
-    <ArtButton x={681} y={786} w={396} h={136} r={22} label="Cash out" className={`cash${canCash ? ' ready' : ''}`} disabled={!canCash} onClick={doCash}>
+    <ArtButton box={L.cash} art={art} r={22} label="Cash out" className={`cash${canCash ? ' ready' : ''}`} disabled={!canCash} onClick={doCash}>
       <span className="cash-title">CASH OUT</span>
       <span className="cash-amt">KSh {formatMoney(cashValue)}</span>
     </ArtButton>
   )
 
   const leapButton = (
-    <ArtButton x={1137} y={782} w={325} h={145} r={24} label="Hop" className={`leap${canLeap ? ' ready' : ''}`} disabled={!canLeap} onClick={doLeap} />
+    <ArtButton box={L.hop} art={art} r={24} label="Hop" className={`leap${canLeap ? ' ready' : ''}`} disabled={!canLeap} onClick={doLeap} />
   )
 
   const tabs = (
     <>
-      <ArtButton x={188} y={948} w={384} h={62} r={18} label="History" className="tab" onClick={() => setModal('history')} />
-      <ArtButton x={590} y={948} w={370} h={62} r={18} label="Rules" className="tab" onClick={() => setModal('rules')} />
-      <ArtButton x={977} y={948} w={370} h={62} r={18} label="Settings" className="tab" onClick={() => setModal('settings')} />
+      <ArtButton box={L.tabs[0]} art={art} r={L.tabR} label="History" className="tab" onClick={() => setModal('history')} />
+      <ArtButton box={L.tabs[1]} art={art} r={L.tabR} label="Rules" className="tab" onClick={() => setModal('rules')} />
+      <ArtButton box={L.tabs[2]} art={art} r={L.tabR} label="Settings" className="tab" onClick={() => setModal('settings')} />
     </>
   )
 
   return (
-    <div className="viewport" style={{ backgroundImage: `url(${bgUrl})` }}>
+    <div className="viewport" style={{ backgroundImage: `url(${art})` }}>
       <div
-        className={`stage${tall ? ' tall' : ''}`}
+        className={`stage${tall ? ' phone' : ''}`}
         style={{
           width: layout.width,
           height: layout.height,
           transform: `translate(-50%, -50%) scale(${layout.scale})`,
-          backgroundImage: tall ? undefined : `url(${bgUrl})`,
+          backgroundImage: `url(${art})`,
         }}
       >
-        {tall ? (
-          <>
-            <div className="row">
-              <Slice x={105} y={0} w={400} h={168} s={0.78} soft />
-              <Slice x={535} y={0} w={470} h={118} s={0.95} soft>
-                {balanceHud}
-              </Slice>
-            </div>
-            <Slice x={1088} y={6} w={428} h={100} s={0.95} bare>
-              {icons}
-            </Slice>
-            <Slice x={552} y={118} w={440} h={142} s={1.1}>
-              {multHud}
-            </Slice>
-            <div className="row">
-              <Slice x={78} y={152} w={468} h={142} s={0.93}>
-                {progressHud}
-              </Slice>
-              <Slice x={1032} y={140} w={452} h={132} s={0.93}>
-                {nextHud}
-              </Slice>
-            </div>
-            <Slice x={260} y={290} w={900} h={480}>
-              {scene}
-            </Slice>
-            <Slice x={24} y={754} w={636} h={188} s={1.3}>
-              {betPanel}
-            </Slice>
-            <div className="row">
-              <Slice x={672} y={776} w={414} h={154} s={1.1}>
-                {cashButton}
-              </Slice>
-              <Slice x={1126} y={772} w={346} h={162} s={1.1}>
-                {leapButton}
-              </Slice>
-            </div>
-            <Slice x={180} y={940} w={1176} h={78} s={0.75}>
-              {tabs}
-            </Slice>
-          </>
-        ) : (
-          <>
-            {scene}
-            {balanceHud}
-            {progressHud}
-            {multHud}
-            {nextHud}
-            {icons}
-            {betPanel}
-            {cashButton}
-            {leapButton}
-            {tabs}
-          </>
-        )}
+        {scene}
+        {balanceHud}
+        {progressHud}
+        {multHud}
+        {nextHud}
+        {icons}
+        {betPanel}
+        {cashButton}
+        {leapButton}
+        {tabs}
 
         {modal && (
           <Modal
