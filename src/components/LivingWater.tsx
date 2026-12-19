@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { STAGE_W } from '../game/config'
 
 /**
  * Brings the painted river to life. The background art stays where it is;
@@ -7,15 +6,36 @@ import { STAGE_W } from '../game/config'
  * colour so rocks, flowers, leaves and the waterfalls stay still.
  */
 
-// Band of the stage the canvas covers.
-const TOP = 340
-const H = 440
-// Waterfall areas in stage pixels (x, y, w, h): kept still.
-const FALLS = [
-  [826, 355, 120, 135],
-  [1140, 350, 135, 140],
-]
-const WATER_TOP = 455 // the river starts below the far shore
+/** Where the river is in one piece of art, in stage pixels. */
+export type WaterArea = {
+  width: number
+  /** band of the stage the canvas covers */
+  top: number
+  height: number
+  /** the river starts below the far shore */
+  waterTop: number
+  /** waterfalls (x, y, w, h), kept still */
+  falls: number[][]
+}
+
+export const WIDE_WATER: WaterArea = {
+  width: 1536,
+  top: 340,
+  height: 440,
+  waterTop: 455,
+  falls: [
+    [826, 355, 120, 135],
+    [1140, 350, 135, 140],
+  ],
+}
+
+export const PHONE_WATER: WaterArea = {
+  width: 941,
+  top: 800,
+  height: 320,
+  waterTop: 828,
+  falls: [],
+}
 
 function dilate(src: Uint8Array, w: number, h: number, r: number) {
   const tmp = new Uint8Array(w * h)
@@ -29,7 +49,8 @@ function dilate(src: Uint8Array, w: number, h: number, r: number) {
   return out
 }
 
-function buildMasks(img: HTMLImageElement) {
+function buildMasks(img: HTMLImageElement, area: WaterArea) {
+  const { width: STAGE_W, top: TOP, height: H, waterTop: WATER_TOP, falls: FALLS } = area
   const src = document.createElement('canvas')
   src.width = STAGE_W
   src.height = H
@@ -86,7 +107,8 @@ function buildMasks(img: HTMLImageElement) {
   return { water: toCanvas(water) }
 }
 
-export function LivingWater({ src }: { src: string }) {
+export function LivingWater({ src, area }: { src: string; area: WaterArea }) {
+  const { width: STAGE_W, top: TOP, height: H, waterTop: WATER_TOP } = area
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -132,14 +154,14 @@ export function LivingWater({ src }: { src: string }) {
     }
 
     img.onload = () => {
-      masks = buildMasks(img)
+      masks = buildMasks(img, area)
       if (still) {
         drawWater(0)
       } else raf = requestAnimationFrame(frame)
     }
     img.src = src
     return () => cancelAnimationFrame(raf)
-  }, [src])
+  }, [src, area, STAGE_W, TOP, H, WATER_TOP])
 
-  return <canvas ref={ref} className="living-water" width={STAGE_W} height={H} style={{ top: TOP }} aria-hidden />
+  return <canvas ref={ref} className="living-water" width={STAGE_W} height={H} style={{ top: TOP, width: STAGE_W }} aria-hidden />
 }

@@ -40,17 +40,18 @@ export const SLOTS: Slots = {
   4: { x: 1720, y: 525, s: 0.8 },
 }
 
-/**
- * Phone (portrait) layout: the river view is narrower, so three pads
- * show at a time and sit closer together.
- */
-export const SLOTS_TALL: Slots = {
-  [-1]: { x: 120, y: 665, s: 1 },
-  0: { x: 420, y: 640, s: 0.95 },
-  1: { x: 720, y: 605, s: 0.86 },
-  2: { x: 1000, y: 572, s: 0.78 },
-  3: { x: 1260, y: 548, s: 0.72 },
-  4: { x: 1480, y: 528, s: 0.68 },
+/** Phone (portrait) stage: the size of the phone mockup art. */
+export const PHONE_W = 941
+export const PHONE_H = 1671
+
+/** Phone layout: the pads sit where the phone mockup paints them. */
+export const SLOTS_PHONE: Slots = {
+  [-1]: { x: -190, y: 962, s: 1.15 },
+  0: { x: 160, y: 936, s: 1.08 },
+  1: { x: 462, y: 950, s: 0.88 },
+  2: { x: 690, y: 900, s: 0.8 },
+  3: { x: 830, y: 856, s: 0.74 },
+  4: { x: 1010, y: 828, s: 0.68 },
 }
 
 /** Position for a fractional slot index, e.g. 1.5 is halfway between slots 1 and 2. */
@@ -65,7 +66,6 @@ export function slotAt(r: number, slots: Slots = SLOTS): Point {
 
 /** The camera stops once the crown pad reaches the last visible slot. */
 export const MAX_CAMERA = TOTAL_LEAPS - 3
-export const MAX_CAMERA_TALL = TOTAL_LEAPS - 2
 
 export const TIMING = {
   jump: 640,
